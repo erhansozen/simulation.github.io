@@ -72,7 +72,10 @@
     animation: fadeIn .25s ease;
   }
   @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: none; } }
-  .screen-inner { width: 100%; max-width: 680px; }
+  /* margin:auto keeps short screens centred but lets long screens
+     (e.g. the consent text) scroll from the top instead of being cut off */
+  .screen { justify-content: flex-start; }
+  .screen-inner { width: 100%; max-width: 680px; margin: auto 0; }
   .screen-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; color: var(--text-main); }
   .screen-sub   { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
 
@@ -197,6 +200,15 @@
     padding: 1px 7px; min-width: 20px; text-align: center;
   }
 
+  .role-box {
+    margin: auto 12px 8px; padding: 12px; border-radius: 8px;
+    background: #0f172a; border: 1px solid #334155;
+    font-size: 12px; line-height: 1.5; color: #cbd5e1;
+  }
+  .role-box-title { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #93c5fd; margin-bottom: 6px; }
+  .role-box-name { font-weight: 700; color: #f1f5f9; }
+  .role-box-note { margin-top: 6px; color: #94a3b8; }
+
   .email-list-panel {
     width: 320px; flex-shrink: 0; border-right: 1px solid var(--border);
     background: var(--surface); display: flex; flex-direction: column; overflow: hidden;
@@ -277,6 +289,7 @@
   @media (max-width: 900px) {
     .sidebar { width: 52px; }
     .sidebar-item span:not(.sidebar-badge) { display: none; }
+    .role-box { display: none; }
     .email-list-panel { width: 260px; }
   }
 </style>
@@ -334,15 +347,42 @@
       <div><div class="logo-name">Hera Logistics</div><div class="logo-domain">www.heralogistics.com</div></div>
     </div>
     <h1 class="screen-title">Before We Begin</h1>
-    <p class="screen-sub">Consent and session overview.</p>
+    <p class="screen-sub">Information about the study and consent. Please read this page carefully.</p>
+    <!-- RESEARCHER NOTE: check this text against the University of Innsbruck
+         ethics template before the main study. Do NOT mention AI here; the
+         full purpose is explained in the debriefing at the end of the session. -->
     <div class="card">
-      <p class="mb-4">Thank you for taking part in this study. Your participation is voluntary, and you may stop at any time without giving a reason and without any consequences.</p>
-      <p class="mb-4">The session will last about 45 minutes and will be recorded locally (audio) with your consent, for transcription purposes only. The recording is deleted once the anonymised transcript has been checked. Transcripts contain no names or identifying details.</p>
-      <p class="mb-4">You will be asked to share your screen and open a simulated company inbox. There is nothing to install, and no information you type is transmitted anywhere.</p>
-      <p class="text-muted" style="font-size:13px"><em>[Full consent text to be inserted once finalised with the ethics approval.]</em></p>
+      <p class="font-semibold mb-4" style="font-size:15px">What is this study about?</p>
+      <p class="mb-4">This study is part of a master's thesis at the University of Innsbruck. It looks at how people read work emails. This is not a test of you: there are no right or wrong answers. Some details about the purpose of the study will be explained at the end of the session.</p>
+
+      <p class="font-semibold mb-4" style="font-size:15px">What will happen?</p>
+      <p class="mb-4">You will do two short warm-up tasks, read a short work scenario and then read three emails in a simulated company inbox while saying your thoughts out loud. Afterwards, the researcher will ask you a few short questions. The session takes about 30 minutes and takes place on Zoom. You will be asked to share your screen. There is nothing to install, and nothing you do on this page is sent anywhere.</p>
+
+      <p class="font-semibold mb-4" style="font-size:15px">Recording and your data</p>
+      <p class="mb-4">With your consent, your voice and your shared screen will be recorded. The recordings are stored only on the researcher's computer and are transcribed there; they are not uploaded to any external service. The recordings are deleted once the transcript has been checked. The transcripts are anonymised: they contain no names or other details that could identify you. The data are used only for this master's thesis and related academic work.</p>
+
+      <p class="font-semibold mb-4" style="font-size:15px">Your rights</p>
+      <p class="mb-4">Taking part is voluntary. You can stop at any time without giving a reason and without any consequences. If you stop, your recording will be deleted. After the transcript has been anonymised, it can no longer be linked to you.</p>
+
+      <p class="mb-4">Questions about the study: <strong>[researcher name and university email]</strong></p>
+
+      <div class="prompt-box" style="background:#f8fafc">
+        <div class="q-label">Please confirm each point:</div>
+        <label style="font-weight:400; display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; cursor:pointer"><input type="checkbox" class="consent-check" onchange="updateConsentButton()" style="margin-top:4px"> I have read and understood the information above.</label>
+        <label style="font-weight:400; display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; cursor:pointer"><input type="checkbox" class="consent-check" onchange="updateConsentButton()" style="margin-top:4px"> I am at least 18 years old and take part voluntarily.</label>
+        <label style="font-weight:400; display:flex; gap:10px; align-items:flex-start; margin-bottom:0; cursor:pointer"><input type="checkbox" class="consent-check" onchange="updateConsentButton()" style="margin-top:4px"> I agree that my voice and my shared screen are recorded for transcription.</label>
+      </div>
+    </div>
+    <div id="consent-confirmation" class="notice-box hidden" style="margin-top:16px">
+      <div class="notice-icon">✓</div>
+      <div>
+        <div class="notice-title">Consent given</div>
+        <div class="notice-text" id="consent-confirmation-text"></div>
+      </div>
     </div>
     <div style="display:flex; justify-content:flex-end; margin-top:16px">
-      <button class="btn btn-primary" onclick="showScreen('warmup1')">I consent, continue &rarr;</button>
+      <button class="btn btn-primary" id="btn-consent" onclick="giveConsent()" disabled style="opacity:.5; cursor:not-allowed">I consent &rarr;</button>
+      <button class="btn btn-primary hidden" id="btn-consent-continue" onclick="showScreen('warmup1')">Continue &rarr;</button>
     </div>
   </div>
 </div>
@@ -359,7 +399,7 @@
     <h1 class="screen-title">A Short Question</h1>
     <p class="screen-sub">Before we start, here is a short warm-up task to get used to thinking aloud.</p>
     <div class="card">
-      <p class="mb-4"><strong>Please say out loud, step by step, how you work out the answer</strong> — there is no need to give the final answer quickly, just describe how you are thinking about it.</p>
+      <p class="mb-4"><strong>Please solve the task and say out loud whatever you are thinking while you solve it.</strong> You do not need to explain or describe your method — just keep talking as you think, as if you were alone in the room.</p>
       <div class="task-box">
         <div class="task-label">Task</div>
         <div class="task-question">What is the fourth letter before M in the alphabet?</div>
@@ -383,7 +423,7 @@
     <h1 class="screen-title">A Short Text</h1>
     <p class="screen-sub">Please read the text below out loud, and say anything that comes to mind as you read — just as you will do later with the emails.</p>
     <div class="card">
-      <div class="neutral-text-box">The town library has started a small seed-sharing shelf near the entrance. Visitors can take a packet of vegetable or flower seeds and, later in the year, leave some of their own harvest for others. The shelf was built by a local carpentry class, and a volunteer refills the labels every week. So far, tomatoes and sunflowers have been the most popular choices.</div>
+      <div class="neutral-text-box">A small café opened next to the park last month. It has six tables and a big window. In the morning, many people buy a coffee there on their way to work. On Saturdays, the café also sells fresh bread. In summer, the owner wants to put some chairs outside.</div>
     </div>
     <div style="display:flex; justify-content:flex-end; margin-top:16px">
       <button class="btn btn-primary" onclick="showScreen('scenario')">Continue &rarr;</button>
@@ -438,7 +478,7 @@
       </div>
       <div class="instruction-step">
         <div class="step-num">2</div>
-        <div class="step-text">Say out loud <strong>everything that goes through your mind</strong> as you read it.</div>
+        <div class="step-text">Say out loud <strong>everything that goes through your mind while you are reading it</strong>, not only afterwards. You can read the email aloud if that helps.</div>
       </div>
       <div class="instruction-step">
         <div class="step-num">3</div>
@@ -446,7 +486,7 @@
       </div>
       <div class="instruction-step">
         <div class="step-num">4</div>
-        <div class="step-text">After you have read an email, let the researcher know and the <strong>next email</strong> will appear.</div>
+        <div class="step-text">When you are finished with an email, click <strong>Next email</strong> above the email. The next email will then appear in your inbox.</div>
       </div>
     </div>
     <div style="display:flex; justify-content:flex-end; margin-top:16px">
@@ -475,6 +515,16 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
         <span>Inbox</span>
         <span class="sidebar-badge" id="unread-badge">1</span>
+      </div>
+      <!-- Role reminder (pilot finding: PL01 misread the role).
+           Deliberately WITHOUT the condition sentence, so that the
+           manipulation is not repeated on every email. -->
+      <div class="role-box">
+        <div class="role-box-title">Your role</div>
+        <div class="role-box-name">Alex Weber</div>
+        <div>Project Support Coordinator</div>
+        <div>Hera Logistics GmbH</div>
+        <div class="role-box-note">Joined about six months ago. You support the operations team in planning, reporting and internal coordination.</div>
       </div>
     </div>
 
@@ -588,7 +638,7 @@ Please find below a summary of the third-quarter throughput figures for both sit
 
 Overall, both sites remain within the targets agreed for 2026. The decline in Graz is expected to be temporary.
 
-Could you please forward these figures to Thomas Huber before the team leads' meeting on Thursday? He will need them for the quarterly overview.
+Since you are putting together the materials for the team leads' meeting on Thursday, could you please forward these figures to Thomas Huber? He will need them for the quarterly overview.
 
 Thank you in advance for your support.
 
@@ -712,6 +762,33 @@ function beginSession(condition, order) {
   document.getElementById('scenario-text').textContent = scenarioText(condition);
   updateResearcherPanel();
   showScreen('consent');
+}
+
+/* ─────────────────────────────────────────
+   CONSENT
+   Nothing is stored or sent: the page only shows the
+   date and time of consent so that the researcher can
+   copy it into the consent log while the screen is shared.
+───────────────────────────────────────── */
+function updateConsentButton() {
+  const boxes = document.querySelectorAll('.consent-check');
+  const allChecked = Array.from(boxes).every(b => b.checked);
+  const btn = document.getElementById('btn-consent');
+  btn.disabled = !allChecked;
+  btn.style.opacity = allChecked ? '1' : '.5';
+  btn.style.cursor = allChecked ? 'pointer' : 'not-allowed';
+}
+function giveConsent() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  state.consentTime = stamp;
+  document.getElementById('consent-confirmation-text').textContent =
+    `You gave your consent on ${stamp}. Please let the researcher know, then click Continue.`;
+  document.getElementById('consent-confirmation').classList.remove('hidden');
+  document.querySelectorAll('.consent-check').forEach(b => b.disabled = true);
+  document.getElementById('btn-consent').classList.add('hidden');
+  document.getElementById('btn-consent-continue').classList.remove('hidden');
 }
 
 /* ─────────────────────────────────────────
